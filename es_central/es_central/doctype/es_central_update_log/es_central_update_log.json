@@ -1,0 +1,177 @@
+{
+ "actions": [],
+ "creation": "2026-12-13 21:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "status",
+  "trigger",
+  "started_by",
+  "current_step",
+  "cb_times",
+  "started",
+  "finished",
+  "duration",
+  "sb_apps",
+  "apps_requested",
+  "cb_apps",
+  "apps_updated",
+  "sb_summary",
+  "summary",
+  "error",
+  "sb_output",
+  "output",
+  "log_file",
+  "pending_status",
+  "result_json"
+ ],
+ "fields": [
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Queued\nRunning\nSuccess\nNothing to Update\nCompleted with Errors\nFailed",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "trigger",
+   "fieldtype": "Select",
+   "label": "Started by",
+   "options": "Manual\nAutomatic",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "started_by",
+   "fieldtype": "Data",
+   "label": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "current_step",
+   "fieldtype": "Data",
+   "label": "Step",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_times",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "started",
+   "fieldtype": "Datetime",
+   "label": "Started",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "finished",
+   "fieldtype": "Datetime",
+   "label": "Finished",
+   "read_only": 1
+  },
+  {
+   "fieldname": "duration",
+   "fieldtype": "Duration",
+   "label": "Duration",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_apps",
+   "fieldtype": "Section Break",
+   "label": "Apps"
+  },
+  {
+   "fieldname": "apps_requested",
+   "fieldtype": "Small Text",
+   "label": "Asked for",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_apps",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "apps_updated",
+   "fieldtype": "Small Text",
+   "label": "Updated",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "sb_summary",
+   "fieldtype": "Section Break",
+   "label": "Result"
+  },
+  {
+   "fieldname": "summary",
+   "fieldtype": "Small Text",
+   "label": "Summary",
+   "read_only": 1
+  },
+  {
+   "fieldname": "error",
+   "fieldtype": "Small Text",
+   "label": "Errors",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_output",
+   "fieldtype": "Section Break",
+   "label": "Output"
+  },
+  {
+   "fieldname": "output",
+   "fieldtype": "Code",
+   "label": "Output",
+   "read_only": 1
+  },
+  {
+   "fieldname": "log_file",
+   "fieldtype": "Data",
+   "label": "Log file",
+   "read_only": 1
+  },
+  {
+   "fieldname": "pending_status",
+   "fieldtype": "Data",
+   "label": "Status before restart",
+   "hidden": 1,
+   "read_only": 1
+  },
+  {
+   "fieldname": "result_json",
+   "fieldtype": "Long Text",
+   "label": "Result data",
+   "hidden": 1,
+   "read_only": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-13 21:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "ES Central",
+ "name": "ES Central Update Log",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "delete": 1,
+   "role": "System Manager"
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "ESCU-.YYYY.-.#####",
+ "naming_rule": "Expression (old style)",
+ "in_create": 1
+}

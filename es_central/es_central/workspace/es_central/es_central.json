@@ -1,0 +1,133 @@
+{
+ "charts": [],
+ "content": "[{\"id\":\"esc0header\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>ES Central</b></span>\",\"col\":12}},{\"id\":\"esc0intro0\",\"type\":\"paragraph\",\"data\":{\"text\":\"The ES ERP applications on this bench: which site uses what, what is new on GitHub, and updates, by hand or on a schedule.\",\"col\":12}},{\"id\":\"esc0short0\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Console\",\"col\":3}},{\"id\":\"esc0short1\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Updates Available\",\"col\":3}},{\"id\":\"esc0short2\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Update Log\",\"col\":3}},{\"id\":\"esc0short3\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Settings\",\"col\":3}},{\"id\":\"esc0spacer\",\"type\":\"spacer\",\"data\":{\"col\":12}},{\"id\":\"esc0card00\",\"type\":\"card\",\"data\":{\"card_name\":\"Applications and Sites\",\"col\":4}},{\"id\":\"esc0card01\",\"type\":\"card\",\"data\":{\"card_name\":\"Updates\",\"col\":4}}]",
+ "creation": "2026-12-13 21:00:00.000000",
+ "custom_blocks": [],
+ "docstatus": 0,
+ "doctype": "Workspace",
+ "for_user": "",
+ "hide_custom": 0,
+ "icon": "tool",
+ "idx": 0,
+ "is_hidden": 0,
+ "label": "ES Central",
+ "links": [
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Applications and Sites",
+   "link_count": 3,
+   "link_to": null,
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 0,
+   "onboard": 0,
+   "type": "Link",
+   "label": "Console",
+   "link_to": "es-central-console",
+   "link_type": "Page"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 0,
+   "onboard": 0,
+   "type": "Link",
+   "label": "ES Central App",
+   "link_to": "ES Central App",
+   "link_type": "DocType"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 0,
+   "onboard": 0,
+   "type": "Link",
+   "label": "ES Central Site",
+   "link_to": "ES Central Site",
+   "link_type": "DocType"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "label": "Updates",
+   "link_count": 2,
+   "link_to": null,
+   "link_type": "DocType",
+   "onboard": 0,
+   "type": "Card Break"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 0,
+   "onboard": 0,
+   "type": "Link",
+   "label": "ES Central Update Log",
+   "link_to": "ES Central Update Log",
+   "link_type": "DocType"
+  },
+  {
+   "hidden": 0,
+   "is_query_report": 0,
+   "link_count": 0,
+   "onboard": 0,
+   "type": "Link",
+   "label": "ES Central Settings",
+   "link_to": "ES Central Settings",
+   "link_type": "DocType"
+  }
+ ],
+ "modified": "2026-12-13 21:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "ES Central",
+ "name": "ES Central",
+ "number_cards": [],
+ "owner": "Administrator",
+ "parent_page": "",
+ "public": 1,
+ "quick_lists": [],
+ "roles": [
+  {
+   "role": "System Manager"
+  }
+ ],
+ "sequence_id": 91.0,
+ "shortcuts": [
+  {
+   "label": "Console",
+   "link_to": "es-central-console",
+   "type": "Page",
+   "doc_view": ""
+  },
+  {
+   "label": "Updates Available",
+   "link_to": "ES Central App",
+   "type": "DocType",
+   "doc_view": "List",
+   "color": "Orange",
+   "stats_filter": "{\"status\":\"Update Available\"}",
+   "format": "{} Available"
+  },
+  {
+   "label": "Update Log",
+   "link_to": "ES Central Update Log",
+   "type": "DocType",
+   "doc_view": "List",
+   "color": "Grey",
+   "stats_filter": "[]"
+  },
+  {
+   "label": "Settings",
+   "link_to": "ES Central Settings",
+   "type": "DocType",
+   "doc_view": ""
+  }
+ ],
+ "title": "ES Central"
+}

@@ -1,0 +1,218 @@
+{
+ "actions": [],
+ "creation": "2026-12-13 21:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "app_name",
+  "app_title",
+  "status",
+  "update_mode",
+  "cb_main",
+  "installed_version",
+  "managed",
+  "local_changes",
+  "last_updated",
+  "sb_git",
+  "repository",
+  "branch",
+  "github_owner",
+  "is_git",
+  "shallow",
+  "cb_git",
+  "current_commit",
+  "commit_date",
+  "commit_message",
+  "remote_commit",
+  "last_checked",
+  "check_error",
+  "sb_sites",
+  "site_count",
+  "sites"
+ ],
+ "fields": [
+  {
+   "fieldname": "app_name",
+   "fieldtype": "Data",
+   "label": "App",
+   "reqd": 1,
+   "unique": 1,
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "app_title",
+   "fieldtype": "Data",
+   "label": "Title",
+   "read_only": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Status",
+   "options": "Not Checked\nUp to Date\nUpdate Available\nCheck Failed\nPinned\nNot Managed\nNo Git",
+   "default": "Not Checked",
+   "read_only": 1,
+   "in_list_view": 1,
+   "in_standard_filter": 1
+  },
+  {
+   "fieldname": "update_mode",
+   "fieldtype": "Select",
+   "label": "Update mode",
+   "options": "Manual\nAutomatic",
+   "default": "Manual",
+   "in_list_view": 1,
+   "in_standard_filter": 1,
+   "description": "Automatic: updated on the schedule in ES Central Settings. Manual: only when you press Update."
+  },
+  {
+   "fieldname": "cb_main",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "installed_version",
+   "fieldtype": "Data",
+   "label": "Version",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "managed",
+   "fieldtype": "Check",
+   "label": "Managed by ES Central",
+   "read_only": 1
+  },
+  {
+   "fieldname": "local_changes",
+   "fieldtype": "Check",
+   "label": "Has uncommitted changes on the server",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_updated",
+   "fieldtype": "Datetime",
+   "label": "Last updated by ES Central",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_git",
+   "fieldtype": "Section Break",
+   "label": "Repository"
+  },
+  {
+   "fieldname": "repository",
+   "fieldtype": "Data",
+   "label": "Repository",
+   "options": "URL",
+   "read_only": 1
+  },
+  {
+   "fieldname": "branch",
+   "fieldtype": "Data",
+   "label": "Branch",
+   "read_only": 1
+  },
+  {
+   "fieldname": "github_owner",
+   "fieldtype": "Data",
+   "label": "Account",
+   "read_only": 1
+  },
+  {
+   "fieldname": "is_git",
+   "fieldtype": "Check",
+   "label": "Is a git repository",
+   "read_only": 1
+  },
+  {
+   "fieldname": "shallow",
+   "fieldtype": "Check",
+   "label": "Shallow clone",
+   "read_only": 1
+  },
+  {
+   "fieldname": "cb_git",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "current_commit",
+   "fieldtype": "Data",
+   "label": "Commit on this server",
+   "read_only": 1
+  },
+  {
+   "fieldname": "commit_date",
+   "fieldtype": "Datetime",
+   "label": "Commit date",
+   "read_only": 1
+  },
+  {
+   "fieldname": "commit_message",
+   "fieldtype": "Data",
+   "label": "Commit message",
+   "read_only": 1
+  },
+  {
+   "fieldname": "remote_commit",
+   "fieldtype": "Data",
+   "label": "Newest commit on the remote",
+   "read_only": 1
+  },
+  {
+   "fieldname": "last_checked",
+   "fieldtype": "Datetime",
+   "label": "Last checked",
+   "read_only": 1
+  },
+  {
+   "fieldname": "check_error",
+   "fieldtype": "Small Text",
+   "label": "Check error",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_sites",
+   "fieldtype": "Section Break",
+   "label": "Sites"
+  },
+  {
+   "fieldname": "site_count",
+   "fieldtype": "Int",
+   "label": "Installed on (sites)",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sites",
+   "fieldtype": "Small Text",
+   "label": "Sites",
+   "read_only": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-13 21:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "ES Central",
+ "name": "ES Central App",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "read": 1,
+   "write": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "delete": 1,
+   "role": "System Manager"
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "field:app_name",
+ "naming_rule": "By fieldname",
+ "in_create": 1,
+ "title_field": "app_title"
+}

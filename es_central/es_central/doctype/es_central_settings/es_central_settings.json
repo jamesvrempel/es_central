@@ -1,0 +1,262 @@
+{
+ "actions": [],
+ "creation": "2026-12-13 21:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "sb_scope",
+  "github_owner",
+  "manage_scope",
+  "cb_scope",
+  "github_token",
+  "bench_path",
+  "sb_check",
+  "check_enabled",
+  "sb_auto",
+  "auto_update",
+  "frequency",
+  "update_time",
+  "weekday",
+  "cb_auto",
+  "controller_site",
+  "notify_email",
+  "last_slot",
+  "sb_steps",
+  "install_requirements",
+  "build_assets",
+  "backup_before_migrate",
+  "migrate_sites",
+  "cb_steps",
+  "restart_after_update",
+  "restart_command",
+  "discard_local_changes",
+  "sb_adv",
+  "bench_command",
+  "extra_path",
+  "cb_adv",
+  "step_timeout_minutes",
+  "keep_logs_days"
+ ],
+ "fields": [
+  {
+   "fieldname": "sb_scope",
+   "fieldtype": "Section Break",
+   "label": "Which apps"
+  },
+  {
+   "fieldname": "github_owner",
+   "fieldtype": "Data",
+   "label": "GitHub account",
+   "default": "jamesvrempel",
+   "description": "Apps cloned from github.com/&lt;this account&gt; are managed by ES Central."
+  },
+  {
+   "fieldname": "manage_scope",
+   "fieldtype": "Select",
+   "label": "Manage",
+   "options": "Only apps from the GitHub account\nAll apps on the bench",
+   "default": "Only apps from the GitHub account",
+   "description": "'All apps on the bench' also offers updates for frappe and any other app with a git remote."
+  },
+  {
+   "fieldname": "cb_scope",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "github_token",
+   "fieldtype": "Password",
+   "label": "GitHub token",
+   "description": "Needed for private repositories. A fine-grained token with read-only access to Contents is enough. It is stored encrypted and never written to a log or a command line."
+  },
+  {
+   "fieldname": "bench_path",
+   "fieldtype": "Data",
+   "label": "Bench",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_check",
+   "fieldtype": "Section Break",
+   "label": "Checking for updates"
+  },
+  {
+   "fieldname": "check_enabled",
+   "fieldtype": "Check",
+   "label": "Check GitHub for updates every hour",
+   "default": "1"
+  },
+  {
+   "fieldname": "sb_auto",
+   "fieldtype": "Section Break",
+   "label": "Automatic updates"
+  },
+  {
+   "fieldname": "auto_update",
+   "fieldtype": "Check",
+   "label": "Update automatically",
+   "default": "0",
+   "description": "Only apps whose update mode is Automatic are updated, and only when GitHub has something newer."
+  },
+  {
+   "fieldname": "frequency",
+   "fieldtype": "Select",
+   "label": "How often",
+   "options": "Daily\nWeekly\nHourly",
+   "default": "Daily",
+   "depends_on": "auto_update"
+  },
+  {
+   "fieldname": "update_time",
+   "fieldtype": "Time",
+   "label": "At",
+   "default": "02:00:00",
+   "depends_on": "auto_update",
+   "description": "Site time. For Hourly, only the minutes are used."
+  },
+  {
+   "fieldname": "weekday",
+   "fieldtype": "Select",
+   "label": "On",
+   "options": "Monday\nTuesday\nWednesday\nThursday\nFriday\nSaturday\nSunday",
+   "default": "Sunday",
+   "depends_on": "eval:doc.auto_update && doc.frequency=='Weekly'"
+  },
+  {
+   "fieldname": "cb_auto",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "controller_site",
+   "fieldtype": "Data",
+   "label": "Start automatic updates from this site",
+   "description": "When several sites on the bench have ES Central installed, only this one starts automatic updates."
+  },
+  {
+   "fieldname": "notify_email",
+   "fieldtype": "Data",
+   "label": "Email when an update has errors",
+   "options": "Email"
+  },
+  {
+   "fieldname": "last_slot",
+   "fieldtype": "Datetime",
+   "label": "Last scheduled slot",
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "sb_steps",
+   "fieldtype": "Section Break",
+   "label": "What an update does"
+  },
+  {
+   "fieldname": "install_requirements",
+   "fieldtype": "Check",
+   "label": "Install requirements",
+   "default": "1",
+   "description": "bench setup requirements, for the updated apps."
+  },
+  {
+   "fieldname": "build_assets",
+   "fieldtype": "Check",
+   "label": "Build assets",
+   "default": "1",
+   "description": "bench build, for the updated apps."
+  },
+  {
+   "fieldname": "backup_before_migrate",
+   "fieldtype": "Check",
+   "label": "Back up each site before migrating it",
+   "default": "1"
+  },
+  {
+   "fieldname": "migrate_sites",
+   "fieldtype": "Select",
+   "label": "Migrate",
+   "options": "Sites that use an updated app\nAll sites",
+   "default": "Sites that use an updated app"
+  },
+  {
+   "fieldname": "cb_steps",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "restart_after_update",
+   "fieldtype": "Check",
+   "label": "Restart the bench afterwards",
+   "default": "1"
+  },
+  {
+   "fieldname": "restart_command",
+   "fieldtype": "Data",
+   "label": "Restart command",
+   "default": "bench restart",
+   "depends_on": "restart_after_update",
+   "description": "Must run without asking for a password. See the README if the restart fails."
+  },
+  {
+   "fieldname": "discard_local_changes",
+   "fieldtype": "Check",
+   "label": "Discard local changes",
+   "default": "0",
+   "description": "If files of an app were edited on the server, overwrite them with the GitHub version. When off, such an app is skipped and reported."
+  },
+  {
+   "fieldname": "sb_adv",
+   "fieldtype": "Section Break",
+   "label": "Advanced",
+   "collapsible": 1
+  },
+  {
+   "fieldname": "bench_command",
+   "fieldtype": "Data",
+   "label": "Path of the bench command",
+   "description": "Leave empty to find it automatically (usually ~/.local/bin/bench)."
+  },
+  {
+   "fieldname": "extra_path",
+   "fieldtype": "Data",
+   "label": "Extra folders for PATH",
+   "description": "Separated by a colon. Use this if node or yarn are not found during a build."
+  },
+  {
+   "fieldname": "cb_adv",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "step_timeout_minutes",
+   "fieldtype": "Int",
+   "label": "Minutes one step may take",
+   "default": "60"
+  },
+  {
+   "fieldname": "keep_logs_days",
+   "fieldtype": "Int",
+   "label": "Keep update logs for (days)",
+   "default": "180",
+   "description": "0 keeps them forever."
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-13 21:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "ES Central",
+ "name": "ES Central Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "role": "System Manager"
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "issingle": 1
+}
