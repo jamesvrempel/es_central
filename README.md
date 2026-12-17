@@ -56,6 +56,11 @@ Open **ES Central Settings**.
    Bitbucket) take a password or app password. If both a token and a
    username and password fit a repository, the username and password are used.
 
+   **Login prompt.** The same username and password can be entered from the
+   console: menu > *Repository Login*, or the link shown when a check or an
+   update is refused. It asks once, saves the login in ES Central Settings
+   and checks the repositories again.
+
    A token is not needed if the server can already fetch without a prompt
    (an SSH remote with a deploy key, or a credential helper).
 
@@ -86,7 +91,8 @@ For the chosen apps, in this order:
 1. `git fetch` and move to the newest commit of the app's branch. An app is
    skipped and reported, not overwritten, when
    - files were edited on the server and not committed (unless *Discard local
-     changes* is on),
+     changes* is on). `yarn.lock` and `package-lock.json` do not count: a
+     package install rewrites them, so they are put back and the update goes on,
    - it has commits that are not on GitHub,
    - it is pinned to a tag or commit.
 2. `bench setup requirements <apps>`
