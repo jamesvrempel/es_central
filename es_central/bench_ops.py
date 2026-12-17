@@ -329,6 +329,23 @@ def auth_env(env, url, login):
 	return env
 
 
+def git_with_login(directory, args, env, url, login, timeout=GIT_TIMEOUT):
+	"""Run a git command that talks to the remote, with the saved login.
+
+	If the remote refuses the saved login, the command is tried once more
+	without it. A wrong or expired login then cannot break a repository that
+	needs none (a public one, or one the server can already reach by itself).
+	"""
+	with_login = auth_env(env, url, login)
+	result = git(directory, *args, env=with_login, timeout=timeout)
+	sent_login = with_login.get("GIT_CONFIG_COUNT") != dict(env).get("GIT_CONFIG_COUNT")
+	if result.returncode != 0 and sent_login and git_error_code(result.stderr) == "auth":
+		retry = git(directory, *args, env=env, timeout=timeout)
+		if retry.returncode == 0:
+			return retry
+	return result
+
+
 def pick_remote(directory, branch=None, env=None):
 	"""bench names the remote 'upstream'; a plain clone has 'origin'."""
 	remotes = git_value(directory, "remote", env=env).split()
@@ -403,10 +420,17 @@ def remote_head(bench, info, token=None, env=None):
 		raise OpsError("The repository has no remote.", "no_remote")
 	if not BRANCH_NAME.match(info["branch"]):
 		raise OpsError(f"Branch name '{info['branch']}' is not usable.")
-	env = auth_env(env or command_env(bench), info.get("remote_url"), token)
+	env = env or command_env(bench)
 	ref = f"refs/heads/{info['branch']}"
 	try:
-		result = git(app_dir(bench, info["app"]), "ls-remote", "--heads", info["remote"], ref, env=env, timeout=60)
+		result = git_with_login(
+			app_dir(bench, info["app"]),
+			["ls-remote", "--heads", info["remote"], ref],
+			env,
+			info.get("remote_url"),
+			token,
+			timeout=60,
+		)
 	except subprocess.TimeoutExpired as exc:
 		raise OpsError("No answer from the remote after 60 seconds.", "network") from exc
 	if result.returncode != 0:
@@ -420,7 +444,13 @@ def remote_head(bench, info, token=None, env=None):
 
 def git_error_code(stderr):
 	lowered = (stderr or "").lower()
-	if "could not read username" in lowered or "authentication failed" in lowered or "terminal prompts disabled" in lowered:
+	if (
+		"could not read username" in lowered
+		or "authentication failed" in lowered
+		or "terminal prompts disabled" in lowered
+		or "invalid username or token" in lowered
+		or "password authentication is not supported" in lowered
+	):
 		return "auth"
 	if "repository not found" in lowered:
 		return "auth"
@@ -518,7 +548,7 @@ def pull_app(bench, info, token=None, env=None, discard_local_changes=False, log
 	fetch = ["fetch", "--no-tags", *(["--depth", "1"] if shallow else []), info["remote"], info["branch"]]
 	say("$ git " + " ".join(fetch))
 	try:
-		result = git(directory, *fetch, env=auth_env(env, info.get("remote_url"), token), timeout=600)
+		result = git_with_login(directory, fetch, env, info.get("remote_url"), token, timeout=600)
 	except subprocess.TimeoutExpired as exc:
 		raise OpsError("git fetch did not finish in ten minutes.", "network") from exc
 	if result.returncode != 0:
