@@ -1,0 +1,94 @@
+{
+ "actions": [],
+ "creation": "2026-12-13 21:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "site_name",
+  "is_current",
+  "app_count",
+  "cb_main",
+  "last_scanned",
+  "scan_error",
+  "sb_apps",
+  "apps"
+ ],
+ "fields": [
+  {
+   "fieldname": "site_name",
+   "fieldtype": "Data",
+   "label": "Site",
+   "reqd": 1,
+   "unique": 1,
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "is_current",
+   "fieldtype": "Check",
+   "label": "This site",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "app_count",
+   "fieldtype": "Int",
+   "label": "Apps installed",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "cb_main",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "last_scanned",
+   "fieldtype": "Datetime",
+   "label": "Last read",
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "scan_error",
+   "fieldtype": "Small Text",
+   "label": "Could not read",
+   "read_only": 1
+  },
+  {
+   "fieldname": "sb_apps",
+   "fieldtype": "Section Break",
+   "label": "Installed apps"
+  },
+  {
+   "fieldname": "apps",
+   "fieldtype": "Small Text",
+   "label": "Apps",
+   "read_only": 1
+  }
+ ],
+ "links": [],
+ "modified": "2026-12-13 21:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "ES Central",
+ "name": "ES Central Site",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "read": 1,
+   "report": 1,
+   "export": 1,
+   "print": 1,
+   "email": 1,
+   "share": 1,
+   "delete": 1,
+   "role": "System Manager"
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "autoname": "field:site_name",
+ "naming_rule": "By fieldname",
+ "in_create": 1,
+ "read_only": 1
+}
