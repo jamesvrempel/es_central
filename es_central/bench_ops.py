@@ -389,7 +389,7 @@ def app_info(bench, app, env=None):
 		info["repository"] = clean_url(info["remote_url"])
 		info["host"], info["owner"], info["repo"] = parse_remote(info["remote_url"])
 	info["shallow"] = git_value(directory, "rev-parse", "--is-shallow-repository", env=env) == "true"
-	info["local_changes"] = bool(git_value(directory, "status", "--porcelain", "--untracked-files=no", env=env))
+	info["local_changes"] = bool(local_changes(directory, env=env)[0])
 	return info
 
 
@@ -449,6 +449,32 @@ def explain_git_error(stderr):
 	return text or "git ended with an error."
 
 
+# Files a package install rewrites by itself. A change to one of these is not
+# somebody's edit, so it never blocks an update: the file is put back first.
+GENERATED_FILES = {"yarn.lock", "package-lock.json", "pnpm-lock.yaml"}
+
+
+def local_changes(directory, env=None):
+	"""Tracked files changed on the server and not committed, as (edits, generated).
+
+	`edits` are status lines ("M path") for files a person changed.
+	`generated` are paths of lock files that an install rewrote.
+	"""
+	result = git(directory, "status", "--porcelain", "--untracked-files=no", env=env)
+	edits, generated = [], []
+	if result.returncode != 0:
+		return edits, generated
+	for line in result.stdout.splitlines():
+		if len(line) < 4:
+			continue
+		status, path = line[:2], line[3:].strip().strip('"')
+		if status.strip() == "M" and os.path.basename(path) in GENERATED_FILES:
+			generated.append(path)
+		else:
+			edits.append(f"{status.strip()} {path}")
+	return edits, generated
+
+
 def pull_app(bench, info, token=None, env=None, discard_local_changes=False, log=None):
 	"""Bring one app to the newest commit of its branch.
 
@@ -470,7 +496,16 @@ def pull_app(bench, info, token=None, env=None, discard_local_changes=False, log
 			log(text)
 
 	old = git_value(directory, "rev-parse", "HEAD", env=env)
-	dirty = git_value(directory, "status", "--porcelain", "--untracked-files=no", env=env)
+	edits, generated = local_changes(directory, env=env)
+	if generated:
+		# Rewritten by yarn or npm during an install, not edited by a person.
+		say("$ git checkout -- " + " ".join(generated))
+		result = git(directory, "checkout", "--", *generated, env=env)
+		if result.returncode == 0:
+			say("Put back " + ", ".join(generated) + " (rewritten by a package install, not a hand edit).")
+		else:
+			edits += [f"M {path}" for path in generated]
+	dirty = "\n".join(edits)
 	if dirty and not discard_local_changes:
 		raise OpsError(
 			"Files in the app folder were changed on the server and not committed:\n"

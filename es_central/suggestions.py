@@ -276,5 +276,7 @@ def as_text(suggestions):
 	blocks = []
 	for item in suggestions or []:
 		if item.get("suggestion"):
-			blocks.append(f"{item['problem']}\n{item['suggestion']}")
+			# One line names the problem; the full text is in the Errors field.
+			problem = (item.get("problem") or "").strip().splitlines()[0] if item.get("problem") else ""
+			blocks.append(f"{problem}\n{item['suggestion']}")
 	return "\n\n".join(blocks)

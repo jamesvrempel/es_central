@@ -38,6 +38,7 @@ class ESCentralConsole {
 
 		this.page.set_primary_action(__("Update Selected"), () => this.update_selected(), "refresh");
 		this.page.set_secondary_action(__("Check for Updates"), () => this.rescan());
+		this.page.add_menu_item(__("Repository Login"), () => this.login_prompt());
 		this.page.add_menu_item(__("Settings"), () => frappe.set_route("Form", "ES Central Settings"));
 		this.page.add_menu_item(__("Update Log"), () => frappe.set_route("List", "ES Central Update Log"));
 		this.page.add_menu_item(__("Applications"), () => frappe.set_route("List", "ES Central App"));
@@ -95,6 +96,10 @@ class ESCentralConsole {
 		});
 		this.body.on("change", ".esc-mode", (e) => this.set_mode($(e.currentTarget).data("app"), e.currentTarget.value));
 		this.body.on("click", ".esc-update-one", (e) => this.confirm_update([$(e.currentTarget).data("app")]));
+		this.body.on("click", ".esc-login", (e) => {
+			e.preventDefault();
+			this.login_prompt();
+		});
 		this.body.on("click", ".esc-copy", (e) => {
 			e.preventDefault();
 			frappe.utils.copy_to_clipboard($(e.currentTarget).siblings("code").text());
@@ -203,6 +208,53 @@ class ESCentralConsole {
 		);
 	}
 
+	login_prompt() {
+		// Asks for the repository login once and saves it in ES Central Settings,
+		// where the password is stored encrypted.
+		const s = (this.data && this.data.settings) || {};
+		const dialog = new frappe.ui.Dialog({
+			title: __("Repository Login"),
+			fields: [
+				{
+					fieldtype: "HTML",
+					options: `<p class="text-muted small">${__("Saved in ES Central Settings and used for every check and update of the private repositories. The password is stored encrypted and is sent only to the host below.")}</p>`,
+				},
+				{ fieldname: "host", fieldtype: "Data", label: __("Host"), reqd: 1, default: s.git_host || "github.com" },
+				{ fieldname: "username", fieldtype: "Data", label: __("Username"), reqd: 1, default: s.git_username || s.github_owner || "" },
+				{
+					fieldname: "password",
+					fieldtype: "Password",
+					label: __("Password or token"),
+					reqd: s.has_password ? 0 : 1,
+					description: s.has_password
+						? __("A password is saved. Leave empty to keep it.")
+						: __("GitHub does not accept the account password for git. For github.com, paste a personal access token here."),
+				},
+			],
+			primary_action_label: __("Save and Check"),
+			primary_action: (values) => {
+				frappe
+					.call({ method: "es_central.api.save_login", type: "POST", args: values, freeze: true })
+					.then(() => {
+						dialog.hide();
+						frappe.show_alert({ message: __("Login saved. Checking the repositories..."), indicator: "green" });
+						this.load();
+					});
+			},
+		});
+		if (s.has_password || s.git_username) {
+			dialog.set_secondary_action_label(__("Remove Saved Login"));
+			dialog.set_secondary_action(() => {
+				frappe.call({ method: "es_central.api.clear_login", type: "POST", freeze: true }).then(() => {
+					dialog.hide();
+					frappe.show_alert({ message: __("Saved login removed."), indicator: "orange" });
+					this.load();
+				});
+			});
+		}
+		dialog.show();
+	}
+
 	poll_run() {
 		if (!this.shown_run) return;
 		frappe.call({ method: "es_central.api.get_run", args: { name: this.shown_run } }).then((r) => {
@@ -240,7 +292,9 @@ class ESCentralConsole {
 		const settings_link = `<a href="/app/es-central-settings">${__("Settings")}</a>`;
 		if (d.scan_running) notes.push(__("Reading the bench and checking GitHub..."));
 		if (!s.has_token && d.apps.some((a) => a.status === "Check Failed")) {
-			notes.push(__("Some checks failed and no login is set. Private repositories need a GitHub token, or a username and password: {0}.", [settings_link]));
+			notes.push(__("Some checks failed and no login is set. Private repositories need one: {0}.", [`<a href="#" class="esc-login">${__("enter the repository login")}</a>`]));
+		} else if (s.has_token && d.apps.some((a) => a.status === "Check Failed" && /login|not found/i.test(a.check_error || ""))) {
+			notes.push(__("The saved login was not accepted for some repositories: {0}.", [`<a href="#" class="esc-login">${__("change the repository login")}</a>`]));
 		}
 		if (s.restart_after_update && !s.bench_command && /^\s*bench\b/.test(s.restart_command || "bench")) {
 			notes.push(__("The bench command was not found on this server, so the restart step would fail. Set its path in {0}.", [settings_link]));
@@ -359,7 +413,10 @@ class ESCentralConsole {
 				})
 				.join("");
 		});
-		return `<div class="esc-fix"><h6>${__("Suggested fix")}</h6>${blocks.join("")}</div>`;
+		const login = /login|token|private/i.test(text) && /GitHub|username/i.test(text)
+			? `<div class="t"><button class="btn btn-xs btn-default esc-login">${__("Enter Repository Login")}</button></div>`
+			: "";
+		return `<div class="esc-fix"><h6>${__("Suggested fix")}</h6>${blocks.join("")}${login}</div>`;
 	}
 
 	render_run(run) {

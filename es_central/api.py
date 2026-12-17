@@ -68,6 +68,9 @@ def get_console():
 			"github_owner": settings.github_owner,
 			"manage_scope": settings.manage_scope,
 			"has_token": bench_ops.has_login(scan.get_login(settings)),
+			"git_username": settings.git_username or "",
+			"git_host": settings.git_host or "github.com",
+			"has_password": bool(settings.get_password("git_password", raise_exception=False)),
 			"auto_update": settings.auto_update,
 			"frequency": settings.frequency,
 			"update_time": str(settings.update_time or ""),
@@ -109,6 +112,41 @@ def set_update_mode(app, mode):
 	doc.update_mode = mode
 	doc.save()
 	return {"app": doc.name, "update_mode": doc.update_mode}
+
+
+@frappe.whitelist(methods=["POST"])
+def save_login(username=None, password=None, host=None):
+	"""Store the username and password for the repositories, from the console's login prompt.
+
+	The password goes into the encrypted Password field of ES Central Settings.
+	An empty password keeps the one already stored.
+	"""
+	frappe.only_for("System Manager")
+	settings = scan.get_settings()
+	username = (username or "").strip()
+	if not username:
+		frappe.throw(_("Enter a username."))
+	has_stored = bool(settings.get_password("git_password", raise_exception=False))
+	if not password and not has_stored:
+		frappe.throw(_("Enter a password or token."))
+	settings.git_username = username
+	settings.git_host = (host or "").strip() or "github.com"
+	if password:
+		settings.git_password = password
+	settings.save()
+	rescan()
+	return {"saved": True, "host": settings.git_host}
+
+
+@frappe.whitelist(methods=["POST"])
+def clear_login():
+	"""Remove the stored username and password. The GitHub token, if any, is left alone."""
+	frappe.only_for("System Manager")
+	settings = scan.get_settings()
+	settings.git_username = ""
+	settings.git_password = ""
+	settings.save()
+	return {"cleared": True}
 
 
 @frappe.whitelist()
