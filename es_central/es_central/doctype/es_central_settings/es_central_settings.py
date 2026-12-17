@@ -6,7 +6,7 @@ from frappe.model.document import Document
 from frappe.utils import now_datetime
 
 from es_central import scan, updater
-from es_central.bench_ops import OpsError
+from es_central.bench_ops import HOST_NAME, OpsError
 
 SCHEDULE_FIELDS = ("auto_update", "frequency", "update_time", "weekday")
 SCOPE_FIELDS = ("github_owner", "manage_scope")
@@ -19,6 +19,13 @@ class ESCentralSettings(Document):
 		if not self.controller_site:
 			self.controller_site = frappe.local.site
 		self.controller_site = self.controller_site.strip()
+		self.git_username = (self.git_username or "").strip()
+		self.git_host = (self.git_host or "").strip().lower() or "github.com"
+		if not HOST_NAME.match(self.git_host):
+			frappe.throw(
+				_("'Login is for host' takes a host name only, for example github.com, without https:// or a path."),
+				title=_("Check the settings"),
+			)
 		self.check_values()
 		self.keep_or_reset_slot()
 

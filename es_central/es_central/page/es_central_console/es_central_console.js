@@ -240,7 +240,7 @@ class ESCentralConsole {
 		const settings_link = `<a href="/app/es-central-settings">${__("Settings")}</a>`;
 		if (d.scan_running) notes.push(__("Reading the bench and checking GitHub..."));
 		if (!s.has_token && d.apps.some((a) => a.status === "Check Failed")) {
-			notes.push(__("Some checks failed and no GitHub token is set. Private repositories need one: {0}.", [settings_link]));
+			notes.push(__("Some checks failed and no login is set. Private repositories need a GitHub token, or a username and password: {0}.", [settings_link]));
 		}
 		if (s.restart_after_update && !s.bench_command && /^\s*bench\b/.test(s.restart_command || "bench")) {
 			notes.push(__("The bench command was not found on this server, so the restart step would fail. Set its path in {0}.", [settings_link]));

@@ -255,7 +255,12 @@ def build_plan(frappe, bench, log):
 	return {
 		"bench": bench,
 		"apps": [a for a in (log.apps_requested or "").split() if a],
-		"token": settings.get_password("github_token", raise_exception=False) or "",
+		"token": {
+			"token": settings.get_password("github_token", raise_exception=False) or "",
+			"username": settings.git_username or "",
+			"password": settings.get_password("git_password", raise_exception=False) or "",
+			"host": settings.git_host or "",
+		},
 		"bench_command": bench_ops.find_bench_command(bench, settings.bench_command),
 		"extra_path": settings.extra_path,
 		"step_timeout": max(5, int(settings.step_timeout_minutes or 60)) * 60,

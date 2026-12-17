@@ -25,6 +25,7 @@ class _Details:
 		self.repo = ctx.get("repo") or ""
 		self.repository = ctx.get("repository") or ""
 		self.has_token = bool(ctx.get("has_token"))
+		self.uses_password = bool(ctx.get("uses_password"))
 		self.uses_ssh = bool(ctx.get("uses_ssh"))
 		self.has_bench_command = bool(ctx.get("has_bench_command"))
 		self.restart_command = ctx.get("restart_command") or "bench restart"
@@ -37,6 +38,15 @@ def _auth(d):
 	where = d.repo or "this repository"
 	if d.uses_ssh:
 		return _ssh_key(d)
+	if d.has_token and d.uses_password:
+		return [
+			f"The username and password in ES Central Settings were not accepted for {where}.",
+			"On GitHub, the account password does not work for git: enter a personal access token in the password field "
+			"(or use the GitHub token field and leave the username empty).",
+			"On other hosts, check the username, that the password or app password is current, that 'Login is for host' "
+			"matches the host in the repository address, and that the account can read this repository.",
+			"Save the settings, then press Update again.",
+		]
 	if d.has_token:
 		return [
 			f"The GitHub token in ES Central Settings was not accepted for {where}.",
@@ -45,9 +55,10 @@ def _auth(d):
 			"Paste the new or corrected token into ES Central Settings > GitHub token, save, then press Update again.",
 		]
 	return [
-		f"{where} is private and no GitHub token is set." if d.repo else "The repository is private and no GitHub token is set.",
+		f"{where} is private and no login is set." if d.repo else "The repository is private and no login is set.",
 		"Create a fine-grained personal access token on GitHub with read-only access to Contents for this repository, "
 		"paste it into ES Central Settings > GitHub token, save, then press Update again.",
+		"For a host other than GitHub, enter a username and password in ES Central Settings instead.",
 	]
 
 
@@ -57,7 +68,7 @@ def _ssh_key(d):
 		"Test the key from the server:",
 		"$ ssh -T git@github.com",
 		"If that is refused, add the bench user's public key to the repository as a deploy key, "
-		"or switch the app to https so that the GitHub token is used:",
+		"or switch the app to https so that the login in ES Central Settings is used:",
 		f"$ cd {d.app_dir} && git remote set-url {d.remote} https://github.com/{d.repo or '<account>/<repo>'}.git",
 	]
 
@@ -192,7 +203,7 @@ def _restart(d):
 		"Run the restart in a terminal:",
 		f"$ cd {d.bench} && {d.restart_command}",
 		"If it asks for a password, allow the bench user to restart without one, once:",
-		"$ sudo bench setup sudoers $(whoami)",
+		"$ sudo $(which bench) setup sudoers $(whoami)",
 		"If the bench is started with 'bench start' (a development setup), stop and start it yourself, "
 		"and turn off 'Restart the bench afterwards' in ES Central Settings.",
 	]

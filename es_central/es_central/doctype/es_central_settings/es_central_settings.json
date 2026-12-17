@@ -10,6 +10,11 @@
   "cb_scope",
   "github_token",
   "bench_path",
+  "sb_login",
+  "git_username",
+  "git_password",
+  "cb_login",
+  "git_host",
   "sb_check",
   "check_enabled",
   "sb_auto",
@@ -66,13 +71,43 @@
    "fieldname": "github_token",
    "fieldtype": "Password",
    "label": "GitHub token",
-   "description": "Needed for private repositories. A fine-grained token with read-only access to Contents is enough. It is stored encrypted and never written to a log or a command line."
+   "description": "Needed for private repositories, unless a username and password are entered below. A fine-grained token with read-only access to Contents is enough. It is stored encrypted and never written to a log or a command line."
   },
   {
    "fieldname": "bench_path",
    "fieldtype": "Data",
    "label": "Bench",
    "read_only": 1
+  },
+  {
+   "fieldname": "sb_login",
+   "fieldtype": "Section Break",
+   "label": "Username and password",
+   "collapsible": 1,
+   "collapsible_depends_on": "git_username",
+   "description": "An alternative to the GitHub token. Sent only to the host below, over https, and never written to a log or a command line."
+  },
+  {
+   "fieldname": "git_username",
+   "fieldtype": "Data",
+   "label": "Username"
+  },
+  {
+   "fieldname": "git_password",
+   "fieldtype": "Password",
+   "label": "Password",
+   "description": "Stored encrypted. GitHub does not accept an account password for git: enter a personal access token here. Other hosts take a password or app password."
+  },
+  {
+   "fieldname": "cb_login",
+   "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "git_host",
+   "fieldtype": "Data",
+   "label": "Login is for host",
+   "default": "github.com",
+   "description": "For example github.com or gitlab.com. When this login fits a repository, it is used instead of the GitHub token."
   },
   {
    "fieldname": "sb_check",
@@ -239,7 +274,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-13 21:00:00.000000",
+ "modified": "2026-12-17 19:30:00.000000",
  "modified_by": "Administrator",
  "module": "ES Central",
  "name": "ES Central Settings",

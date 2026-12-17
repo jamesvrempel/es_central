@@ -25,8 +25,14 @@ def get_settings():
 	return frappe.get_single(SETTINGS)
 
 
-def get_token(settings):
-	return settings.get_password("github_token", raise_exception=False) or ""
+def get_login(settings):
+	"""The login for the remotes, as bench_ops.auth_env takes it."""
+	return {
+		"token": settings.get_password("github_token", raise_exception=False) or "",
+		"username": settings.git_username or "",
+		"password": settings.get_password("git_password", raise_exception=False) or "",
+		"host": settings.git_host or "",
+	}
 
 
 def is_managed(settings, info):
@@ -61,7 +67,7 @@ def sync_apps(check_remote=False, only=None):
 	settings = get_settings()
 	bench = bench_path()
 	env = bench_ops.command_env(bench, settings.extra_path)
-	token = get_token(settings) if check_remote else ""
+	token = get_login(settings) if check_remote else ""
 	on_bench = bench_ops.list_bench_apps(bench)
 
 	for app in on_bench:
