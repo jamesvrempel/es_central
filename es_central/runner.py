@@ -16,7 +16,7 @@ import sys
 import time
 import traceback
 
-from es_central import bench_ops, updater
+from es_central import bench_ops, suggestions, updater
 
 SETTINGS = "ES Central Settings"
 APP = "ES Central App"
@@ -275,6 +275,7 @@ def result_values(result):
 		"apps_updated": "\n".join(result["updated"]),
 		"summary": updater.summary_text(result),
 		"error": "\n".join(result["errors"]),
+		"suggested_fix": suggestions.as_text(result.get("suggestions")),
 		"result_json": json.dumps({"apps": result["apps"], "sites": result["sites"]}),
 	}
 
@@ -324,7 +325,12 @@ def finish(site, log_name, log_path, result, started):
 					recipients=[recipient],
 					subject=f"ES Central: update on {site} - {result['status']}",
 					message="<pre>"
-					+ frappe.utils.escape_html(values["summary"] + "\n\n" + values["error"])
+					+ frappe.utils.escape_html(
+						values["summary"]
+						+ "\n\nErrors\n"
+						+ values["error"]
+						+ ("\n\nSuggested fix\n" + values["suggested_fix"] if values["suggested_fix"] else "")
+					)
 					+ "</pre>",
 					delayed=False,
 				)
@@ -373,7 +379,7 @@ def main(argv=None):
 		except Exception:
 			run.say("")
 			run.say(traceback.format_exc())
-			run.errors.append("The update stopped on an unexpected error. See the output.")
+			run.fail("unexpected", "The update stopped on an unexpected error. See the output.")
 			result = run.result()
 			result["status"] = updater.STATUS_FAILED
 

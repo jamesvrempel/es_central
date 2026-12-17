@@ -24,7 +24,14 @@ LIST_APPS_TIMEOUT = 120
 
 
 class OpsError(Exception):
-	"""Something about the bench or a repository stops the step. The text is shown to the user."""
+	"""Something about the bench or a repository stops the step. The text is shown to the user.
+
+	`code` names the kind of problem, so that a fix can be suggested for it.
+	"""
+
+	def __init__(self, message, code="other"):
+		super().__init__(message)
+		self.code = code
 
 
 # ---------------------------------------------------------------- paths
@@ -357,11 +364,11 @@ def app_info(bench, app, env=None):
 def remote_head(bench, info, token=None, env=None):
 	"""The newest commit of the app's branch on its remote."""
 	if not info.get("is_git"):
-		raise OpsError("Not a git repository.")
+		raise OpsError("Not a git repository.", "not_git")
 	if info.get("detached") or not info.get("branch"):
-		raise OpsError("Not on a branch, so there is nothing to follow.")
+		raise OpsError("Not on a branch, so there is nothing to follow.", "pinned")
 	if not info.get("remote"):
-		raise OpsError("The repository has no remote.")
+		raise OpsError("The repository has no remote.", "no_remote")
 	if not BRANCH_NAME.match(info["branch"]):
 		raise OpsError(f"Branch name '{info['branch']}' is not usable.")
 	env = auth_env(env or command_env(bench), info.get("remote_url"), token)
@@ -369,14 +376,29 @@ def remote_head(bench, info, token=None, env=None):
 	try:
 		result = git(app_dir(bench, info["app"]), "ls-remote", "--heads", info["remote"], ref, env=env, timeout=60)
 	except subprocess.TimeoutExpired as exc:
-		raise OpsError("No answer from the remote after 60 seconds.") from exc
+		raise OpsError("No answer from the remote after 60 seconds.", "network") from exc
 	if result.returncode != 0:
-		raise OpsError(explain_git_error(result.stderr))
+		raise OpsError(explain_git_error(result.stderr), git_error_code(result.stderr))
 	for line in result.stdout.splitlines():
 		parts = line.split()
 		if len(parts) == 2 and parts[1] == ref:
 			return parts[0]
-	raise OpsError(f"Branch '{info['branch']}' was not found on the remote.")
+	raise OpsError(f"Branch '{info['branch']}' was not found on the remote.", "branch_missing")
+
+
+def git_error_code(stderr):
+	lowered = (stderr or "").lower()
+	if "could not read username" in lowered or "authentication failed" in lowered or "terminal prompts disabled" in lowered:
+		return "auth"
+	if "repository not found" in lowered:
+		return "auth"
+	if "permission denied (publickey)" in lowered:
+		return "ssh_key"
+	if "could not resolve host" in lowered or "failed to connect" in lowered or "connection timed out" in lowered:
+		return "network"
+	if "couldn't find remote ref" in lowered:
+		return "branch_missing"
+	return "git"
 
 
 def explain_git_error(stderr):
@@ -390,6 +412,8 @@ def explain_git_error(stderr):
 		return "The SSH key of the bench user was not accepted by the remote."
 	if "could not resolve host" in lowered:
 		return "The server could not reach the remote (name lookup failed)."
+	if "couldn't find remote ref" in lowered:
+		return "The branch was not found on the remote."
 	return text or "git ended with an error."
 
 
@@ -401,11 +425,11 @@ def pull_app(bench, info, token=None, env=None, discard_local_changes=False, log
 	directory = app_dir(bench, info["app"])
 	env = env or command_env(bench)
 	if not info.get("is_git"):
-		raise OpsError("Not a git repository.")
+		raise OpsError("Not a git repository.", "not_git")
 	if info.get("detached") or not info.get("branch"):
-		raise OpsError("Not on a branch (pinned to a tag or commit). Left as it is.")
+		raise OpsError("Not on a branch (pinned to a tag or commit). Left as it is.", "pinned")
 	if not info.get("remote"):
-		raise OpsError("The repository has no remote.")
+		raise OpsError("The repository has no remote.", "no_remote")
 	if not BRANCH_NAME.match(info["branch"]):
 		raise OpsError(f"Branch name '{info['branch']}' is not usable.")
 
@@ -419,7 +443,8 @@ def pull_app(bench, info, token=None, env=None, discard_local_changes=False, log
 		raise OpsError(
 			"Files in the app folder were changed on the server and not committed:\n"
 			+ "\n".join(dirty.splitlines()[:10])
-			+ "\nCommit or undo them, or turn on 'Discard local changes' in the settings."
+			+ "\nCommit or undo them, or turn on 'Discard local changes' in the settings.",
+			"local_changes",
 		)
 
 	shallow = git_value(directory, "rev-parse", "--is-shallow-repository", env=env) == "true"
@@ -428,10 +453,10 @@ def pull_app(bench, info, token=None, env=None, discard_local_changes=False, log
 	try:
 		result = git(directory, *fetch, env=auth_env(env, info.get("remote_url"), token), timeout=600)
 	except subprocess.TimeoutExpired as exc:
-		raise OpsError("git fetch did not finish in ten minutes.") from exc
+		raise OpsError("git fetch did not finish in ten minutes.", "network") from exc
 	if result.returncode != 0:
 		say(_last_lines(result.stderr, 6))
-		raise OpsError(explain_git_error(result.stderr))
+		raise OpsError(explain_git_error(result.stderr), git_error_code(result.stderr))
 
 	target = git_value(directory, "rev-parse", "FETCH_HEAD", env=env)
 	if not target:
@@ -451,7 +476,8 @@ def pull_app(bench, info, token=None, env=None, discard_local_changes=False, log
 		if step[0] == "merge":
 			raise OpsError(
 				"The app has commits on this server that are not on the remote, so it cannot be moved forward. "
-				"Push or remove those commits first."
+				"Push or remove those commits first.",
+				"diverged",
 			)
 		raise OpsError(_last_lines(result.stderr, 3) or "git reset failed.")
 	return old, git_value(directory, "rev-parse", "HEAD", env=env)

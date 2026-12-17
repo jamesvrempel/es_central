@@ -143,5 +143,6 @@ def get_run(name):
 		"current_step": log.current_step,
 		"summary": log.summary,
 		"error": log.error,
+		"suggested_fix": log.suggested_fix,
 		"output": output[-60_000:],
 	}

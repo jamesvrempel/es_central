@@ -60,6 +60,14 @@ class ESCentralConsole {
 					.es-central .esc-mono { font-family: var(--font-family-monospace, monospace); font-size: 12px; }
 					.es-central .esc-note { padding: 10px 14px; border-radius: var(--border-radius-md); background: var(--subtle-fg); margin-bottom: 12px; font-size: var(--text-sm); }
 					.es-central .esc-output { margin: 0; padding: 12px 14px; max-height: 360px; overflow: auto; font-size: 12px; white-space: pre-wrap; word-break: break-word; background: var(--subtle-fg); border: 0; border-radius: 0; }
+					.es-central .esc-fix { margin: 10px 14px; padding: 10px 14px; border-left: 3px solid var(--orange-500, #e86c13); background: var(--subtle-fg); border-radius: var(--border-radius-sm); font-size: var(--text-sm); }
+					.es-central .esc-fix h6 { margin: 0 0 6px; font-weight: 600; }
+					.es-central .esc-fix .p { font-weight: 600; margin-top: 10px; }
+					.es-central .esc-fix .p:first-of-type { margin-top: 0; }
+					.es-central .esc-fix .t { margin-top: 4px; }
+					.es-central .esc-fix .c { display: flex; gap: 8px; align-items: flex-start; margin: 4px 0; padding: 5px 8px; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: var(--border-radius-sm); }
+					.es-central .esc-fix .c code { flex: 1; background: none; padding: 0; color: var(--text-color); white-space: pre-wrap; word-break: break-all; font-size: 12px; }
+					.es-central .esc-fix .c a { font-size: 12px; white-space: nowrap; }
 					.es-central .esc-chip { display: inline-block; padding: 1px 7px; margin: 1px 3px 1px 0; border-radius: 10px; background: var(--subtle-fg); font-size: 12px; white-space: nowrap; }
 					.es-central .esc-chip.es { background: var(--bg-blue, #e2f0fb); }
 					.es-central select.esc-mode { width: 112px; height: 26px; padding: 0 6px; font-size: 12px; }
@@ -87,6 +95,10 @@ class ESCentralConsole {
 		});
 		this.body.on("change", ".esc-mode", (e) => this.set_mode($(e.currentTarget).data("app"), e.currentTarget.value));
 		this.body.on("click", ".esc-update-one", (e) => this.confirm_update([$(e.currentTarget).data("app")]));
+		this.body.on("click", ".esc-copy", (e) => {
+			e.preventDefault();
+			frappe.utils.copy_to_clipboard($(e.currentTarget).siblings("code").text());
+		});
 		this.body.on("click", ".esc-update-all", () => this.confirm_update(this.with_updates().map((a) => a.name)));
 	}
 
@@ -331,6 +343,25 @@ class ESCentralConsole {
 		);
 	}
 
+	fix_html(text) {
+		// Blocks are separated by an empty line. The first line of a block is the problem,
+		// lines starting with "$ " are commands, the rest is explanation.
+		if (!text) return "";
+		const blocks = text.split(/\n\s*\n/).map((block) => {
+			const lines = block.split("\n").filter((line) => line.trim());
+			return lines
+				.map((line, index) => {
+					if (index === 0) return `<div class="p">${this.esc(line)}</div>`;
+					if (line.startsWith("$ ")) {
+						return `<div class="c"><code>${this.esc(line.slice(2))}</code><a href="#" class="esc-copy">${__("Copy")}</a></div>`;
+					}
+					return `<div class="t">${this.esc(line)}</div>`;
+				})
+				.join("");
+		});
+		return `<div class="esc-fix"><h6>${__("Suggested fix")}</h6>${blocks.join("")}</div>`;
+	}
+
 	render_run(run) {
 		if (!run) return;
 		const running = ["Queued", "Running"].includes(run.status);
@@ -346,6 +377,7 @@ class ESCentralConsole {
 					<span class="esc-muted" style="font-weight:400;font-size:12px">${this.esc(running ? run.current_step || "" : "")}</span>
 				</h5>
 				${run.error ? `<div class="text-danger" style="padding:10px 14px;white-space:pre-wrap">${this.esc(run.error)}</div>` : ""}
+				${this.fix_html(run.suggested_fix)}
 				${!running && run.summary ? `<div style="padding:10px 14px;white-space:pre-wrap">${this.esc(run.summary)}</div>` : ""}
 				<pre class="esc-output">${this.esc(run.output || __("Starting..."))}</pre>
 			</div>`);

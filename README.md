@@ -92,6 +92,16 @@ The update runs as its own process, not inside a web or background worker,
 because the restart at the end stops those. Its output is written to
 `frappe-bench/logs/es_central/<log name>.log` and copied to the log record.
 
+## When an update fails
+
+Each failure in a run comes with a suggested fix, shown in the console under
+the error, in the log record (*Suggested fix*) and in the failure email. It
+names the cause and the commands to try, filled in with the app, site and
+bench path of that run. For example, a failed migrate lists the commands to
+return each app to the commit it was on before the update. Commands are for a
+terminal on the server, run as the bench user. ES Central does not run them
+itself.
+
 ## Undoing an update
 
 ES Central does not roll back by itself. The log shows the commit each app
@@ -128,6 +138,7 @@ accept, restore the backup that was taken before the migrate
 | --- | --- |
 | `es_central/bench_ops.py` | Reads the bench and runs git. No frappe import. |
 | `es_central/updater.py` | The update steps and the schedule arithmetic. No frappe import. |
+| `es_central/suggestions.py` | The suggested fix for each kind of failure. No frappe import. |
 | `es_central/runner.py` | Starts an update as its own process, keeps its record, scheduler entry points. |
 | `es_central/scan.py` | Keeps the App and Site records in step with the bench. |
 | `es_central/api.py` | What the console calls. |

@@ -19,6 +19,7 @@
   "sb_summary",
   "summary",
   "error",
+  "suggested_fix",
   "sb_output",
   "output",
   "log_file",
@@ -119,6 +120,13 @@
    "read_only": 1
   },
   {
+   "fieldname": "suggested_fix",
+   "fieldtype": "Text",
+   "label": "Suggested fix",
+   "read_only": 1,
+   "description": "Lines that start with $ are commands for a terminal on the server, run as the bench user."
+  },
+  {
    "fieldname": "sb_output",
    "fieldtype": "Section Break",
    "label": "Output"
@@ -151,7 +159,7 @@
   }
  ],
  "links": [],
- "modified": "2026-12-13 21:00:00.000000",
+ "modified": "2026-12-17 18:40:00.000000",
  "modified_by": "Administrator",
  "module": "ES Central",
  "name": "ES Central Update Log",

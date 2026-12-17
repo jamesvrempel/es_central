@@ -9,7 +9,7 @@ import os
 import shlex
 import subprocess
 
-from es_central import bench_ops
+from es_central import bench_ops, suggestions
 from es_central.bench_ops import OpsError
 
 UPDATED = "Updated"
@@ -52,6 +52,9 @@ class Updater:
 		self.app_results = []
 		self.site_results = []
 		self.errors = []
+		self.suggestions = []
+		# (app, commit before the update) for every app this run moved forward.
+		self.moved = []
 		self.restarted = None
 
 	# ------------------------------------------------------------ log
@@ -92,6 +95,28 @@ class Updater:
 		if result.returncode != 0:
 			self.say(f"(exit code {result.returncode})")
 		return result.returncode
+
+	def fail(self, code, problem, **details):
+		"""Record a failure together with what to try about it."""
+		self.errors.append(problem)
+		ctx = {
+			"bench": self.bench,
+			"has_token": bool(self.plan.get("token")),
+			"has_bench_command": bool(self.plan.get("bench_command")),
+			"restart_command": (self.plan.get("restart_command") or "bench restart").strip(),
+			"updated": list(self.moved),
+		}
+		ctx.update(details)
+		text = suggestions.suggest(code, ctx)
+		self.suggestions.append({"code": code, "problem": problem, "suggestion": text})
+		if text:
+			self.say("Suggested fix:")
+			for line in text.splitlines():
+				self.say("  " + line)
+
+	@staticmethod
+	def code_for(exit_code, default):
+		return "timeout" if exit_code == 124 else default
 
 	def site_command(self, site, *args):
 		python = bench_ops.bench_python(self.bench)
@@ -140,6 +165,7 @@ class Updater:
 				entry["message"] = "Not on this bench."
 				self.say(entry["message"])
 				continue
+			info = {}
 			try:
 				info = bench_ops.app_info(self.bench, app, env=self.env)
 				old, new = bench_ops.pull_app(
@@ -153,14 +179,14 @@ class Updater:
 			except OpsError as exc:
 				entry["status"] = FAILED
 				entry["message"] = str(exc)
-				self.errors.append(f"{app}: {exc}")
 				self.say(f"Failed: {exc}")
+				self.fail(exc.code, f"{app}: {exc}", **self.app_details(app, info))
 				continue
 			except subprocess.TimeoutExpired:
 				entry["status"] = FAILED
 				entry["message"] = "git did not answer in time."
-				self.errors.append(f"{app}: {entry['message']}")
 				self.say("Failed: " + entry["message"])
+				self.fail("network", f"{app}: {entry['message']}", **self.app_details(app, info))
 				continue
 			entry["from"], entry["to"] = old, new
 			if old == new:
@@ -169,8 +195,21 @@ class Updater:
 			else:
 				entry["status"] = UPDATED
 				updated.append(app)
+				self.moved.append((app, old))
 				self.say(f"Updated {old[:8]} -> {new[:8]}")
 		return updated
+
+	@staticmethod
+	def app_details(app, info):
+		url = info.get("remote_url") or ""
+		owner, repo = info.get("owner"), info.get("repo")
+		return {
+			"app": app,
+			"branch": info.get("branch"),
+			"remote": info.get("remote"),
+			"repo": f"{owner}/{repo}" if owner and repo else "",
+			"uses_ssh": bool(url) and not url.startswith("http"),
+		}
 
 	def install_requirements(self, apps):
 		self.step("Installing requirements")
@@ -186,7 +225,7 @@ class Updater:
 					[python, "-m", "pip", "install", "--quiet", "--upgrade", "-e", bench_ops.app_dir(self.bench, app)]
 				)
 		if code != 0:
-			self.errors.append("Installing requirements failed.")
+			self.fail(self.code_for(code, "requirements"), "Installing requirements failed.", app=" ".join(apps))
 
 	def build(self, apps):
 		python = bench_ops.bench_python(self.bench)
@@ -199,7 +238,7 @@ class Updater:
 				cwd=bench_ops.sites_dir(self.bench),
 			)
 			if code != 0:
-				self.errors.append(f"Building assets for {app} failed.")
+				self.fail(self.code_for(code, "build"), f"Building assets for {app} failed.", app=app)
 
 	def migrate(self, updated):
 		self.step("Reading the sites")
@@ -220,16 +259,18 @@ class Updater:
 			self.site_results.append(entry)
 			if self.plan.get("backup_before_migrate"):
 				self.step(f"Backing up {site}")
-				if self.site_command(site, "backup") != 0:
+				code = self.site_command(site, "backup")
+				if code != 0:
 					entry["status"] = FAILED
 					entry["message"] = "Backup failed, so the site was not migrated."
-					self.errors.append(f"{site}: {entry['message']}")
+					self.fail(self.code_for(code, "backup"), f"{site}: {entry['message']}", site=site)
 					continue
 			self.step(f"Migrating {site}")
-			if self.site_command(site, "migrate") != 0:
+			code = self.site_command(site, "migrate")
+			if code != 0:
 				entry["status"] = FAILED
 				entry["message"] = "Migrate failed. See the output."
-				self.errors.append(f"{site}: migrate failed.")
+				self.fail(self.code_for(code, "migrate"), f"{site}: migrate failed.", site=site)
 
 	def restart(self):
 		self.step("Restarting the bench")
@@ -238,21 +279,22 @@ class Updater:
 			command = shlex.split(text)
 		except ValueError as exc:
 			self.restarted = False
-			self.errors.append(f"The restart command could not be read: {exc}")
+			self.fail("restart_command", f"The restart command could not be read: {exc}")
 			return
 		if command and command[0] == "bench":
 			if not self.plan.get("bench_command"):
 				self.restarted = False
 				self.say("The bench command was not found. Set its path in ES Central Settings.")
-				self.errors.append("Restart failed: the bench command was not found.")
+				self.fail("no_bench_command", "Restart failed: the bench command was not found.")
 				return
 			command[0] = self.plan["bench_command"]
 		code = self.run(command)
 		self.restarted = code == 0
 		if code != 0:
-			self.errors.append(
+			self.fail(
+				self.code_for(code, "restart"),
 				"Restart failed. The new code is in place but the running processes still use the old code "
-				"until the bench is restarted."
+				"until the bench is restarted.",
 			)
 
 	# ------------------------------------------------------------ result
@@ -277,6 +319,7 @@ class Updater:
 			"apps": self.app_results,
 			"sites": self.site_results,
 			"errors": self.errors,
+			"suggestions": self.suggestions,
 			"restarted": self.restarted,
 		}
 
