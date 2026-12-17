@@ -29,7 +29,7 @@ class Updater:
 	plan:
 	    bench                  path of the bench
 	    apps                   app names to update, in order
-	    token                  GitHub token, or ""
+	    token                  the login for the remotes: a GitHub token, or a dict (see bench_ops.login_details)
 	    bench_command          path of the bench tool, or None
 	    extra_path             extra folders for PATH
 	    step_timeout           seconds one command may take
@@ -101,7 +101,8 @@ class Updater:
 		self.errors.append(problem)
 		ctx = {
 			"bench": self.bench,
-			"has_token": bool(self.plan.get("token")),
+			"has_token": bench_ops.has_login(self.plan.get("token")),
+			"uses_password": bool(bench_ops.login_details(self.plan.get("token"))["username"]),
 			"has_bench_command": bool(self.plan.get("bench_command")),
 			"restart_command": (self.plan.get("restart_command") or "bench restart").strip(),
 			"updated": list(self.moved),

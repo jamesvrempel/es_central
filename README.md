@@ -48,6 +48,14 @@ Open **ES Central Settings**.
    one command, so it is never in a command line, in the repository's config
    or in a log.
 
+   **Username and password.** As an alternative, enter a username and
+   password, and the host they are for (`github.com` by default). They are
+   sent only to that host, over https, in the same way as the token. GitHub
+   itself does not accept an account password for git, so for GitHub put a
+   personal access token in the password field. Other hosts (GitLab, Gitea,
+   Bitbucket) take a password or app password. If both a token and a
+   username and password fit a repository, the username and password are used.
+
    A token is not needed if the server can already fetch without a prompt
    (an SSH remote with a deploy key, or a credential helper).
 
@@ -58,7 +66,9 @@ Open **ES Central Settings**.
    cd ~/frappe-bench && bench restart
    ```
 
-   If it asks for a password, run `sudo bench setup sudoers $(whoami)` once.
+   If it asks for a password, run `sudo $(which bench) setup sudoers $(whoami)` once.
+   (`$(which bench)` is needed when bench is installed under the bench user's
+   home folder, where `sudo` does not look.)
    You can also enter another command, for example
    `sudo supervisorctl restart all`.
 

@@ -277,21 +277,53 @@ def browse_url(url):
 	return f"https://{host}/{owner}/{repo}" if host and owner and repo else ""
 
 
-def auth_env(env, url, token):
-	"""Add a GitHub token to one git command through its environment.
+HOST_NAME = re.compile(r"^[a-z0-9]([a-z0-9.-]*[a-z0-9])?$")
 
-	The token never appears in a command line, in the repository's config or
-	in the log. It is only sent to github.com over https, and only when the
-	remote address does not already carry its own login.
+
+def login_details(login):
+	"""The login from the settings in one shape.
+
+	`login` is a GitHub token as text, or a dict with any of: token, username,
+	password, host (the host the username and password are for).
+	"""
+	if isinstance(login, dict):
+		details = {key: str(login.get(key) or "").strip() for key in ("token", "username", "host")}
+		# A password may start or end with a space, so it is kept as typed.
+		details["password"] = str(login.get("password") or "")
+	else:
+		details = {"token": str(login or "").strip(), "username": "", "password": "", "host": ""}
+	details["host"] = (details["host"] or "github.com").lower()
+	return details
+
+
+def has_login(login):
+	details = login_details(login)
+	return bool(details["token"] or (details["username"] and details["password"]))
+
+
+def auth_env(env, url, login):
+	"""Add the login from the settings to one git command through its environment.
+
+	The login never appears in a command line, in the repository's config or
+	in the log. It is only sent over https, only when the remote address does
+	not already carry its own login, and only to the host it is meant for: a
+	username and password go to the host named beside them, a GitHub token
+	goes to github.com. When both fit, the username and password are used.
 	"""
 	env = dict(env or os.environ)
-	token = (token or "").strip()
+	details = login_details(login)
 	host = parse_remote(url)[0]
-	if not token or host != "github.com" or not re.match(r"^https://", url or "") or has_credentials(url):
+	if not host or not HOST_NAME.match(host) or not re.match(r"^https://", url or "") or has_credentials(url):
 		return env
-	basic = base64.b64encode(f"x-access-token:{token}".encode()).decode()
+	if details["username"] and details["password"] and host == details["host"]:
+		pair = f"{details['username']}:{details['password']}"
+	elif details["token"] and host == "github.com":
+		pair = f"x-access-token:{details['token']}"
+	else:
+		return env
+	basic = base64.b64encode(pair.encode()).decode()
 	count = int(env.get("GIT_CONFIG_COUNT", "0") or 0)
-	env[f"GIT_CONFIG_KEY_{count}"] = "http.https://github.com/.extraheader"
+	env[f"GIT_CONFIG_KEY_{count}"] = f"http.https://{host}/.extraheader"
 	env[f"GIT_CONFIG_VALUE_{count}"] = f"AUTHORIZATION: basic {basic}"
 	env["GIT_CONFIG_COUNT"] = str(count + 1)
 	return env
@@ -405,9 +437,9 @@ def explain_git_error(stderr):
 	text = _last_lines(stderr, 3)
 	lowered = text.lower()
 	if "could not read username" in lowered or "authentication failed" in lowered or "terminal prompts disabled" in lowered:
-		return "GitHub did not accept the login. For a private repository, add a GitHub token in ES Central Settings."
+		return "The remote did not accept the login. For a private repository, add a GitHub token, or a username and password, in ES Central Settings."
 	if "repository not found" in lowered:
-		return "Repository not found. If it is private, the GitHub token needs read access to it."
+		return "Repository not found. If it is private, the login in ES Central Settings needs read access to it."
 	if "permission denied (publickey)" in lowered:
 		return "The SSH key of the bench user was not accepted by the remote."
 	if "could not resolve host" in lowered:

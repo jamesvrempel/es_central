@@ -67,7 +67,7 @@ def get_console():
 		"settings": {
 			"github_owner": settings.github_owner,
 			"manage_scope": settings.manage_scope,
-			"has_token": bool(scan.get_token(settings)),
+			"has_token": bench_ops.has_login(scan.get_login(settings)),
 			"auto_update": settings.auto_update,
 			"frequency": settings.frequency,
 			"update_time": str(settings.update_time or ""),
