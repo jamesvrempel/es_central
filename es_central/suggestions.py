@@ -271,12 +271,23 @@ _BUILDERS = {
 }
 
 
+def heading(problem):
+	"""A short label for a fix. The full problem is already in the Errors field.
+
+	"hrms: The remote did not accept..." becomes "For hrms"; a problem that
+	names no app or site keeps its first line.
+	"""
+	first = (problem or "").strip().splitlines()[0] if (problem or "").strip() else "Problem"
+	subject, colon, _rest = first.partition(": ")
+	if colon and subject and " " not in subject:
+		return f"For {subject}"
+	return first
+
+
 def as_text(suggestions):
 	"""All suggestions of a run as one block of text, for the log record and the email."""
 	blocks = []
 	for item in suggestions or []:
 		if item.get("suggestion"):
-			# One line names the problem; the full text is in the Errors field.
-			problem = (item.get("problem") or "").strip().splitlines()[0] if item.get("problem") else ""
-			blocks.append(f"{problem}\n{item['suggestion']}")
+			blocks.append(f"{heading(item.get('problem'))}\n{item['suggestion']}")
 	return "\n\n".join(blocks)

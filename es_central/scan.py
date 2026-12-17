@@ -81,6 +81,7 @@ def sync_apps(check_remote=False, only=None):
 		doc.is_git = 1 if info["is_git"] else 0
 		doc.managed = 1 if is_managed(settings, info) else 0
 		doc.branch = info["branch"]
+		moved = bool(doc.current_commit) and doc.current_commit != info["commit"]
 		doc.current_commit = info["commit"]
 		doc.commit_date = info["commit_date"]
 		doc.commit_message = info["commit_message"]
@@ -101,6 +102,12 @@ def sync_apps(check_remote=False, only=None):
 				doc.check_error = f"Could not check: {exc}"
 			doc.last_checked = now_datetime()
 		elif not doc.managed or not doc.branch:
+			doc.remote_commit = ""
+			doc.check_error = ""
+		elif moved and doc.remote_commit != doc.current_commit:
+			# The app was moved to another commit outside a check (a pull or checkout by
+			# hand), so the last answer from the remote says nothing about this commit.
+			# Show it as not checked instead of offering an update that may not exist.
 			doc.remote_commit = ""
 			doc.check_error = ""
 

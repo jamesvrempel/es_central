@@ -332,11 +332,12 @@ def summary_text(result):
 		line = f"{entry['app']}: {entry['status']}"
 		if entry["status"] == UPDATED:
 			line += f" ({entry['from'][:8]} -> {entry['to'][:8]})"
-		elif entry["message"]:
+		elif entry["message"] and entry["status"] != FAILED:
+			# A failure's message is in the errors; here only the outcome.
 			line += f" - {entry['message'].splitlines()[0]}"
 		lines.append(line)
 	for entry in result["sites"]:
-		line = f"Site {entry['site']}: " + ("migrated" if entry["status"] == STATUS_SUCCESS else entry["message"])
+		line = f"Site {entry['site']}: " + ("migrated" if entry["status"] == STATUS_SUCCESS else "Failed")
 		lines.append(line)
 	if result["restarted"] is True:
 		lines.append("Bench restarted.")
